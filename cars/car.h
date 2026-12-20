@@ -3,7 +3,7 @@
 // fills in the constants below (see cars/bmw/kcan.h). One family = all cars
 // that send the same bus messages (e.g. kcan.h = every BMW E-series with
 // K-CAN), so one firmware fits them all. The env picks it with
-// -DCAR=\"<brand>/<family>.h\"; src/active_car.cpp includes it and does the
+// -DCAR=\"<brand>/<family>.h\"; src/vehicle/active_car.cpp includes it and does the
 // decoding. Guide: docs/adding-a-car.md
 //
 // Every car header defines, inside `namespace car`:
@@ -69,9 +69,16 @@ enum ByteOrder : uint8_t { LE, BE };
 // Returns false if the frame is too short or the value is invalid.
 using DecodeFn = bool (*)(const uint8_t *data, uint8_t dlc, float &out);
 
+// Optional dashboard range: gauge from min to max (min == max: no gauge);
+// the value shows in the warning colour below warnLow or above warnHigh
+// (both 0: no warning).
+struct Gauge {
+    float min, max, warnLow, warnHigh;
+};
+
 // Dashboard value: out = raw * scale + offset. Raw values with all bits set
 // (signals of 8+ bits) mean "not available" and are ignored.
-//   {label, unit, canId, startBit, bits, order, scale, offset, decimals[, custom]}
+//   {label, unit, canId, startBit, bits, order, scale, offset, decimals[, gauge[, custom]]}
 struct Field {
     const char *label;
     const char *unit;
@@ -82,6 +89,7 @@ struct Field {
     float scale;
     float offset;
     uint8_t decimals;
+    Gauge gauge;
     DecodeFn custom;  // used instead of the signal if set
 };
 

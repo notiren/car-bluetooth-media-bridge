@@ -1,6 +1,6 @@
 #pragma once
 #include <Arduino.h>
-#include "active_car.h"
+#include "vehicle/active_car.h"
 
 // Latest dashboard values, decoded with the car's field table. Raw bytes
 // are kept so the dashboard can show them next to each value.

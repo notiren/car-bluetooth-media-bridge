@@ -60,11 +60,3 @@ bool carDecodeField(uint8_t i, const CanFrame &f, float &out) {
     out = raw * fd.scale + fd.offset;
     return true;
 }
-
-uint8_t carBenchFrames(CanFrame *out, uint8_t max) {
-    uint8_t n = 0;
-    for (const CanFrame &f : car::kBenchFrames) {
-        if (n < max) out[n++] = f;
-    }
-    return n;
-}

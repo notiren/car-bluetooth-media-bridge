@@ -46,7 +46,7 @@ constexpr CanFrame kBenchFrames[] = {};       // fake frames for bench tests
 | `kFields` | dashboard values, see [Dashboard values](#dashboard-values) |
 | `kBenchFrames` | frames sent with `-DBENCH_FAKE_CAN=1`, e.g. the idle button frame |
 
-Buttons: `BTN_NEXT`, `BTN_PREV`, `BTN_PHONE`, `BTN_VOICE` (hold 2 s = Wi-Fi).
+Buttons: `BTN_NEXT`, `BTN_PREV`, `BTN_PHONE` (hold 2 s = Wi-Fi), `BTN_VOICE`.
 `BTN_VOL_UP`/`BTN_VOL_DOWN` are decoded but left to the radio.
 
 Code shared by one brand goes in the brand folder and is included by its cars
@@ -81,7 +81,6 @@ In `platformio.ini`:
 ``` ini
 [env:vw_mqb]
 extends = esp32                                   ; or c3 (BLE keys)
-build_src_filter = +<*> -<output/> +<output/a2dp.cpp>
 build_flags = ${esp32.build_flags} -DCAR=\"vw/mqb.h\"
 ```
 
@@ -109,12 +108,17 @@ One line per value:
 
 ``` cpp
 constexpr Field kFields[] = {
-    // label    unit    id     start bits order scale     offset decimals
-    {"Speed", "km/h", 0x1B4, 0,    12,  LE,   1 / 16.0f, 0,     0},
+    // label    unit    id     start bits order scale     offset decimals gauge
+    {"Speed", "km/h", 0x1B4, 0,    12,  LE,   1 / 16.0f, 0,     0,       {0, 260, 0, 0}},
 };
 ```
 
+The optional `gauge` is `{min, max, warnLow, warnHigh}`: the gauge layout
+draws a dial from min to max, and the value turns the warning colour below
+warnLow or above warnHigh (`{40, 130, -99, 110}` = coolant above 110 °C).
+Leave it out for a plain number.
+
 `value = raw * scale + offset`; raw values with all bits set count as "not
 available". Byte order and start bits: see `cars/car.h`. For anything else
-(e.g. two tanks added together), pass a custom function as the last item
+(e.g. two tanks added together), pass a custom function after the gauge
 (see `decodeFuel` in `cars/bmw/kcan.h`).

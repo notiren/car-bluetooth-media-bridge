@@ -129,9 +129,15 @@ bool ibusBegin(int rxPin, int txPin) {
     if (g_rxQueue) return true;
     g_rxQueue = xQueueCreate(32, sizeof(IbusMessage));
     g_txQueue = xQueueCreate(8, sizeof(TxMessage));
-    if (!g_rxQueue || !g_txQueue) return false;
-    g_uart.begin(kBaud, SERIAL_8E1, rxPin, txPin);
-    return xTaskCreate(ibusTask, "ibus", 4096, nullptr, 3, nullptr) == pdPASS;
+    if (g_rxQueue && g_txQueue) {
+        g_uart.begin(kBaud, SERIAL_8E1, rxPin, txPin);
+        if (xTaskCreate(ibusTask, "ibus", 4096, nullptr, 3, nullptr) == pdPASS) return true;
+        g_uart.end();
+    }
+    if (g_rxQueue) vQueueDelete(g_rxQueue);
+    if (g_txQueue) vQueueDelete(g_txQueue);
+    g_rxQueue = g_txQueue = nullptr;
+    return false;
 }
 
 bool ibusRead(IbusMessage &msg, uint32_t timeoutMs) {

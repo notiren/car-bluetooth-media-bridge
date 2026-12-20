@@ -5,7 +5,12 @@
 void watchdogBegin() {
     // The core starts the task watchdog with 5 s; give loop() some more
     // headroom (Wi-Fi start, Bluetooth) and restart the chip when it fires.
+#if ESP_IDF_VERSION_MAJOR >= 5
+    const esp_task_wdt_config_t cfg = {kWatchdogTimeoutS * 1000, 0, true};
+    esp_task_wdt_reconfigure(&cfg);
+#else
     esp_task_wdt_init(kWatchdogTimeoutS, true);
+#endif
     watchdogWatchThisTask();
 }
 

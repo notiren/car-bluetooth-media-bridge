@@ -28,10 +28,10 @@ constexpr Match kButtonFault[] = {{0, 0xFF, 0xF0}};  // init frame
 
 constexpr Field kFields[] = {
     // label      unit    id     start bits order scale       offset dec
-    {"Speed",   "km/h", 0x351, 8,  16, LE, 1 / 200.0f,  0,   0},  // or /100?
-    {"RPM",     "rpm",  0x353, 8,  16, LE, 0.25f,       0,   0},
-    {"Coolant", "°C",   0x353, 24, 8,  LE, 0.75f,       -48, 0},
-    {"Battery", "V",    0x571, 0,  8,  LE, 0.05f,       5,   2},
+    {"Speed",   "km/h", 0x351, 8,  16, LE, 1 / 200.0f,  0,   0, {0, 260, 0, 0}},  // or /100?
+    {"RPM",     "rpm",  0x353, 8,  16, LE, 0.25f,       0,   0, {0, 7000, -1, 6500}},
+    {"Coolant", "°C",   0x353, 24, 8,  LE, 0.75f,       -48, 0, {40, 130, -99, 110}},
+    {"Battery", "V",    0x571, 0,  8,  LE, 0.05f,       5,   2, {10, 16, 11.8f, 15}},
 };
 
 constexpr CanFrame kBenchFrames[] = {

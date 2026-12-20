@@ -34,11 +34,11 @@ NimBLECharacteristic *g_input = nullptr;
 volatile bool g_connected = false;
 
 class ServerCallbacks : public NimBLEServerCallbacks {
-    void onConnect(NimBLEServer *) override {
+    void onConnect(NimBLEServer *, NimBLEConnInfo &) override {
         g_connected = true;
         Serial.println("BLE: phone connected");
     }
-    void onDisconnect(NimBLEServer *) override {
+    void onDisconnect(NimBLEServer *, NimBLEConnInfo &, int) override {
         g_connected = false;
         Serial.println("BLE: disconnected, advertising again");
         NimBLEDevice::startAdvertising();
@@ -60,22 +60,23 @@ void outputBegin(const char *deviceName) {
     server->setCallbacks(new ServerCallbacks());
 
     NimBLEHIDDevice *hid = new NimBLEHIDDevice(server);
-    g_input = hid->inputReport(1);
-    hid->manufacturer()->setValue("DIY");
-    hid->pnp(0x02, 0xE502, 0xA111, 0x0210);
-    hid->hidInfo(0x00, 0x01);
-    hid->reportMap((uint8_t *)kReportMap, sizeof(kReportMap));
+    g_input = hid->getInputReport(1);
+    hid->setManufacturer("DIY");
+    hid->setPnp(0x02, 0xE502, 0xA111, 0x0210);
+    hid->setHidInfo(0x00, 0x01);
+    hid->setReportMap((uint8_t *)kReportMap, sizeof(kReportMap));
     hid->setBatteryLevel(100);
-    hid->startServices();
 
     NimBLEAdvertising *adv = NimBLEDevice::getAdvertising();
     adv->setAppearance(0x03C0);  // generic HID (not "keyboard": keeps iOS on-screen keyboard)
-    adv->addServiceUUID(hid->hidService()->getUUID());
-    adv->setScanResponse(true);
+    adv->addServiceUUID(hid->getHidService()->getUUID());
+    adv->enableScanResponse(true);
+    adv->setName(name);  // 2.x no longer adds the name on its own
     adv->start();
     Serial.printf("BLE: advertising as \"%s\"\n", name);
 }
 
+void outputLoop(uint32_t) {}
 bool outputConnected() { return g_connected; }
 
 void outputSend(Action a) {
@@ -92,3 +93,12 @@ void outputSend(Action a) {
 
 const char *outputName() { return "BLE key"; }
 const char *outputKind() { return "Buttons"; }
+
+uint8_t outputFeatures() { return kOutForget; }
+void outputSeek(bool, bool) {}
+void outputSetEq(uint8_t) {}
+void outputSetAutoPlay(bool) {}
+void outputSetPlayer(bool) {}
+NowPlaying outputNowPlaying() { return {}; }
+
+bool outputForgetPhones() { return NimBLEDevice::deleteAllBonds(); }

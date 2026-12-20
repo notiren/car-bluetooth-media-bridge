@@ -6,6 +6,8 @@ namespace {
 constexpr uint32_t kChangedWindowMs = 1000;  // highlight bytes changed this recently
 
 CanIdTable g_table;
+// The table is filled from loop() and read by the portal task.
+SemaphoreHandle_t g_lock = nullptr;
 // Live CAN sniffer at "/can": every seen ID with its latest bytes; bytes that
 // changed in the last second are highlighted. Polls /canapi.
 const char kSnifferPage[] PROGMEM = R"HTML(<!DOCTYPE html>
@@ -77,10 +79,11 @@ poll();
 void handleCanApi() {
     WebServer &srv = portalServer();
     portalTouch();
+    String j;
+    xSemaphoreTake(g_lock, portMAX_DELAY);
     if (srv.hasArg("reset")) g_table.clear();
     const uint32_t now = millis();
 
-    String j;
     j.reserve(64 + g_table.size() * 48);
     j += "{\"full\":";
     j += g_table.full() ? "true" : "false";
@@ -111,16 +114,25 @@ void handleCanApi() {
         j += buf;
     }
     j += "]}";
+    xSemaphoreGive(g_lock);
     portalSendJson(j);
 }
 }  // namespace
 
 void canSnifferBegin() {
+    g_lock = xSemaphoreCreateMutex();
+    if (!g_lock) {
+        Serial.println("!! CAN sniffer lock allocation failed");
+        return;
+    }
     WebServer &srv = portalServer();
     srv.on("/can", HTTP_GET, [] { portalServer().send_P(200, "text/html", kSnifferPage); });
     srv.on("/canapi", HTTP_GET, handleCanApi);
 }
 
 void canSnifferNote(const CanFrame &f, uint32_t nowMs) {
-    if (portalIsOn() && !f.rtr) g_table.note(f, nowMs);
+    // Never wait on the web task: skip the frame while a response is being built.
+    if (!portalIsOn() || f.rtr || !g_lock || xSemaphoreTake(g_lock, 0) != pdTRUE) return;
+    g_table.note(f, nowMs);
+    xSemaphoreGive(g_lock);
 }

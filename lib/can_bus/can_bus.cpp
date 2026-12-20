@@ -21,8 +21,12 @@ bool canBegin(uint32_t bitrate) {
     twai_filter_config_t filter = TWAI_FILTER_CONFIG_ACCEPT_ALL();
 
     if (twai_driver_install(&general, &timing, &filter) != ESP_OK) return false;
+    if (twai_start() != ESP_OK) {
+        twai_driver_uninstall();
+        return false;
+    }
     s_installed = true;
-    return twai_start() == ESP_OK;
+    return true;
 }
 
 void canEnd() {

@@ -21,14 +21,14 @@ inline bool decodeFuel(const uint8_t *d, uint8_t dlc, float &out) {
 }
 
 constexpr Field kFields[] = {
-    // label      unit    id     start bits order scale     offset dec
-    {"Speed",   "km/h", 0x1B4, 0,  12, LE, 1 / 16.0f, 0,   0},
-    {"RPM",     "rpm",  0x0AA, 32, 16, LE, 0.25f,     0,   0},
-    {"Coolant", "°C",   0x1D0, 0,  8,  LE, 1,         -48, 0},
-    {"Outside", "°C",   0x2CA, 0,  8,  LE, 0.5f,      -40, 1},
-    {"Battery", "V",    0x3B4, 0,  12, LE, 0.015f,    0,   2},
-    {"Fuel",    "L",    0x349, 0,  0,  LE, 1,         0,   1, decodeFuel},
-    {"Range",   "km",   0x366, 12, 12, LE, 1,         0,   0},
+    // label      unit    id     start bits order scale     offset dec  gauge: min max warnLow warnHigh
+    {"Speed",   "km/h", 0x1B4, 0,  12, LE, 1 / 16.0f, 0,   0, {0, 260, 0, 0}},
+    {"RPM",     "rpm",  0x0AA, 32, 16, LE, 0.25f,     0,   0, {0, 7000, -1, 6500}},
+    {"Coolant", "°C",   0x1D0, 0,  8,  LE, 1,         -48, 0, {40, 130, -99, 110}},
+    {"Outside", "°C",   0x2CA, 0,  8,  LE, 0.5f,      -40, 1, {-20, 40, 3, 99}},  // ice warning
+    {"Battery", "V",    0x3B4, 0,  12, LE, 0.015f,    0,   2, {10, 16, 11.8f, 15}},
+    {"Fuel",    "L",    0x349, 0,  0,  LE, 1,         0,   1, {0, 70, 8, 999}, decodeFuel},
+    {"Range",   "km",   0x366, 12, 12, LE, 1,         0,   0, {0, 800, 50, 9999}},
 };
 
 constexpr CanFrame kBenchFrames[] = {

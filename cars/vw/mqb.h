@@ -28,11 +28,11 @@ constexpr Match kButtonFault[] = {};
 
 constexpr Field kFields[] = {
     // label      unit    id     start bits order scale  offset dec
-    {"Speed",   "km/h", 0x0FD, 32, 16, LE, 0.01f,  0,   0},  // ESP_21
-    {"RPM",     "rpm",  0x0A8, 48, 16, LE, 0.25f,  0,   0},  // Motor_12
-    {"Coolant", "°C",   0x640, 24, 8,  LE, 0.75f,  -48, 0},  // Motor_07
-    {"Outside", "°C",   0x6B7, 56, 8,  LE, 0.5f,   -50, 1},  // Kombi_02
-    {"Fuel",    "L",    0x6B7, 40, 7,  LE, 1,      0,   0},  // Kombi_02
+    {"Speed",   "km/h", 0x0FD, 32, 16, LE, 0.01f,  0,   0, {0, 260, 0, 0}},  // ESP_21
+    {"RPM",     "rpm",  0x0A8, 48, 16, LE, 0.25f,  0,   0, {0, 7000, -1, 6500}},  // Motor_12
+    {"Coolant", "°C",   0x640, 24, 8,  LE, 0.75f,  -48, 0, {40, 130, -99, 110}},  // Motor_07
+    {"Outside", "°C",   0x6B7, 56, 8,  LE, 0.5f,   -50, 1, {-20, 40, 3, 99}},  // Kombi_02
+    {"Fuel",    "L",    0x6B7, 40, 7,  LE, 1,      0,   0, {0, 60, 8, 999}},  // Kombi_02
 };
 
 constexpr CanFrame kBenchFrames[] = {

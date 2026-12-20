@@ -16,6 +16,3 @@ uint8_t carFieldCount();
 const Field &carField(uint8_t i);
 // Decodes field i from a frame with its CAN ID; false if invalid/too short.
 bool carDecodeField(uint8_t i, const CanFrame &f, float &out);
-
-// Bench frames for -DBENCH_FAKE_CAN=1; returns how many were copied.
-uint8_t carBenchFrames(CanFrame *out, uint8_t max);

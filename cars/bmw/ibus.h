@@ -15,8 +15,7 @@
 //
 // Steering wheel (MFL 0x50) -> telephone (0xC8), command 0x3B, data[0]:
 //   Voice 80, + 0x10 = held, + 0x20 = released.
-// The MFL does not repeat while held, so the Voice 2 s hold (Wi-Fi) does not
-// work here; use the serial 'w' command or the dashboard.
+// No Phone button is mapped here. Use serial 'w' to toggle Wi-Fi.
 #include "../car.h"
 
 namespace car {
@@ -36,9 +35,9 @@ constexpr Match kButtonFault[] = {};
 // IKE (0x80) broadcast (0xBF): 0x18 = speed / RPM, 0x19 = temperatures.
 constexpr Field kFields[] = {
     // label      unit    id        start bits order scale offset dec
-    {"Speed",   "km/h", 0x80BF18, 0,  8,  LE, 2,   0,   0},
-    {"RPM",     "rpm",  0x80BF18, 8,  8,  LE, 100, 0,   0},
-    {"Coolant", "°C",   0x80BF19, 8,  8,  LE, 1,   0,   0},
+    {"Speed",   "km/h", 0x80BF18, 0,  8,  LE, 2,   0,   0, {0, 260, 0, 0}},
+    {"RPM",     "rpm",  0x80BF18, 8,  8,  LE, 100, 0,   0, {0, 7000, -1, 6500}},
+    {"Coolant", "°C",   0x80BF19, 8,  8,  LE, 1,   0,   0, {40, 130, -99, 110}},
 };
 
 constexpr CanFrame kBenchFrames[] = {

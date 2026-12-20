@@ -45,7 +45,9 @@ volatile bool g_announce = true;
 uint32_t g_lastAnnounceMs = 0;
 QueueHandle_t g_actions = nullptr;
 
-void queueAction(Action a) { xQueueSend(g_actions, &a, 0); }
+void queueAction(Action a) {
+    if (g_actions) xQueueSend(g_actions, &a, 0);
+}
 
 void sendDeviceStatus(uint8_t value) {
     const uint8_t d[] = {kCmdDeviceStatus, value};
@@ -80,6 +82,7 @@ const char *label(Action a) {
 
 void ibusCdcBegin() {
     if (!g_actions) g_actions = xQueueCreate(8, sizeof(Action));
+    if (!g_actions) Serial.println("!! CD-changer action queue allocation failed");
     g_announce = true;
 }
 

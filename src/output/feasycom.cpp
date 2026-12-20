@@ -156,6 +156,7 @@ void outputBegin(const char *deviceName) {
     xTaskCreate(rxTask, "fsc_rx", 3072, nullptr, 1, nullptr);
 }
 
+void outputLoop(uint32_t) {}
 bool outputConnected() { return g_connected; }
 
 void outputSend(Action a) {
@@ -171,3 +172,11 @@ void outputSend(Action a) {
 
 const char *outputName() { return "FSC AT"; }
 const char *outputKind() { return "Audio"; }
+
+uint8_t outputFeatures() { return 0; }
+void outputSeek(bool, bool) {}
+void outputSetEq(uint8_t) {}
+void outputSetAutoPlay(bool) {}
+void outputSetPlayer(bool) {}
+NowPlaying outputNowPlaying() { return {}; }
+bool outputForgetPhones() { return false; }

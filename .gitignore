@@ -1,4 +1,9 @@
 .pio/
+/.dummy/
+/managed_components/
+/sdkconfig.*
+/dependencies.lock
+/CMakeLists.txt
 .vscode/
 include/secrets.h
 .DS_Store
