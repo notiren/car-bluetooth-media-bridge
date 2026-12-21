@@ -1,7 +1,7 @@
 #pragma once
 #include <Arduino.h>
 
-// Poll /api every two seconds, with a player-only /media poll in between.
+// Poll /api once per second for vehicle readings and playback state.
 // Add to the iPhone home screen (Share -> Add to Home Screen) to open it
 // full-screen like an app.
 // Sent as kDashHead + name + "\"><title>" + name + kDashboardPage, so the
@@ -151,7 +151,7 @@ sending=true;controls();
 try{const r=await fetch("/media",{method:"POST",body:new URLSearchParams({cmd})});if(!r.ok)throw Error();}
 catch(e){if(toggle){commandAt=null;playback(ready&&previous);}
 $("artist").textContent="Control unavailable";ready=false;}
-finally{sending=false;controls();setTimeout(()=>poll(true),300);}};
+finally{sending=false;controls();}};
 function maps(app){const mp=$("mp");mp.hidden=!MAPS[app];if(MAPS[app])mp.href=MAPS[app];}
 function render(d,requestedAt){
 theme(d.theme);
@@ -227,22 +227,19 @@ for(const f of panel.querySelectorAll("form"))f.reset();
 panel.querySelector("p")?.remove();
 poll();}
 let pending=null;
-async function poll(onlyPlayer=false){
-if(pending||prefs.open)return;
-if(onlyPlayer&&(document.hidden||$("player").hidden||sending||loading||!M||refresh))return;
-const ac=pending=new AbortController();const t=setTimeout(()=>ac.abort(),onlyPlayer?900:3000);
+async function poll(){
+if(pending||prefs.open||document.hidden||sending||loading)return;
+const ac=pending=new AbortController();const t=setTimeout(()=>ac.abort(),3000);
 const requestedAt=performance.now();
 try{const first=!M,meta=first||refresh;
-const r=await fetch(onlyPlayer?"/media":meta?"/api?m=1":"/api",{cache:"no-store",signal:ac.signal});
+const r=await fetch(meta?"/api?m=1":"/api",{cache:"no-store",signal:ac.signal});
 if(!r.ok)throw Error();
 const data=await r.json();if(pending!==ac)return;
-if(onlyPlayer){player(data,requestedAt);return;}
 render(data,requestedAt);if(meta)refresh=false;
 if(first&&prefs.showModal&&!panel.firstChild)settings();}
-catch(e){if(onlyPlayer||pending!==ac)return;const n=$("net");n.textContent="offline";n.classList.add("bad");
+catch(e){if(pending!==ac)return;const n=$("net");n.textContent="offline";n.classList.add("bad");
 ready=false;controls();
 for(const k in cards)cards[k].c.classList.add("st");}
 finally{clearTimeout(t);if(pending===ac)pending=null;}}
-let playerTick=true;
-setInterval(()=>{poll(playerTick);playerTick=!playerTick;},1000);poll();
+setInterval(poll,1000);poll();
 </script></body></html>)HTML";

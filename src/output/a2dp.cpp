@@ -73,7 +73,26 @@ constexpr uint8_t kTrackFields = ESP_AVRC_MD_ATTR_TITLE | ESP_AVRC_MD_ATTR_ARTIS
 std::mutex g_trackLock;
 NowPlaying g_track{};
 bool g_hasPlaybackStatus = false;
+bool g_statusPending = false;
+uint32_t g_lastStatusRequest = 0;
 bool g_player = false;
+
+void clearTrackLocked() {
+    g_track = {};
+    g_hasPlaybackStatus = false;
+    g_statusPending = false;
+    g_lastStatusRequest = 0;
+}
+
+void onPlaybackStatus(esp_avrc_playback_stat_t status, bool response = false) {
+    std::lock_guard<std::mutex> lock(g_trackLock);
+    // A newer notification or stream transition supersedes an outstanding query.
+    if (!g_track.ready || (response && !g_statusPending)) return;
+    g_statusPending = false;
+    g_hasPlaybackStatus = status != ESP_AVRC_PLAYBACK_ERROR;
+    g_track.playing = status == ESP_AVRC_PLAYBACK_PLAYING ||
+                      status == ESP_AVRC_PLAYBACK_FWD_SEEK || status == ESP_AVRC_PLAYBACK_REV_SEEK;
+}
 
 void onMetadata(uint8_t id, const uint8_t *text) {
     std::lock_guard<std::mutex> lock(g_trackLock);
@@ -88,6 +107,14 @@ class BridgeSink : public BluetoothA2DPSink {
     using BluetoothA2DPSink::BluetoothA2DPSink;
 
    protected:
+    void app_rc_ct_callback(esp_avrc_ct_cb_event_t event, esp_avrc_ct_cb_param_t *param) override {
+        if (event == ESP_AVRC_CT_PLAY_STATUS_RSP_EVT) {
+            onPlaybackStatus(param->play_status_rsp.play_status, true);
+            return;
+        }
+        BluetoothA2DPSink::app_rc_ct_callback(event, param);
+    }
+
     void av_new_track() override {
         {
             std::lock_guard<std::mutex> lock(g_trackLock);
@@ -154,26 +181,20 @@ void autoPlayFire(TimerHandle_t) {
 void onAvrcConnected(bool connected) {
     {
         std::lock_guard<std::mutex> lock(g_trackLock);
-        if (!connected) {
-            g_track = {};
-            g_hasPlaybackStatus = false;
-        }
+        if (!connected) clearTrackLocked();
         g_track.ready = connected;
     }
     if (connected && g_autoPlay && g_autoPlayTimer) xTimerStart(g_autoPlayTimer, 0);
 }
 
-// A phone can keep streaming silence after the player has paused.
-void onPlaybackStatus(esp_avrc_playback_stat_t status) {
-    std::lock_guard<std::mutex> lock(g_trackLock);
-    if (!g_track.ready) return;
-    g_hasPlaybackStatus = status != ESP_AVRC_PLAYBACK_ERROR;
-    g_track.playing = status == ESP_AVRC_PLAYBACK_PLAYING ||
-                      status == ESP_AVRC_PLAYBACK_FWD_SEEK || status == ESP_AVRC_PLAYBACK_REV_SEEK;
-}
-
 void onAudioState(esp_a2d_audio_state_t state, void *) {
-    g_playing = (state == ESP_A2D_AUDIO_STATE_STARTED);
+    std::lock_guard<std::mutex> lock(g_trackLock);
+    const bool started = state == ESP_A2D_AUDIO_STATE_STARTED;
+    if (started != g_playing) {
+        g_hasPlaybackStatus = false;
+        g_statusPending = false;
+        g_playing = started;
+    }
 }
 
 void onConnState(esp_a2d_connection_state_t state, void *) {
@@ -181,10 +202,9 @@ void onConnState(esp_a2d_connection_state_t state, void *) {
                                          "disconnecting"};
     g_connected = (state == ESP_A2D_CONNECTION_STATE_CONNECTED);
     if (state == ESP_A2D_CONNECTION_STATE_DISCONNECTED) {
-        g_playing = false;
         std::lock_guard<std::mutex> lock(g_trackLock);
-        g_track = {};
-        g_hasPlaybackStatus = false;
+        g_playing = false;
+        clearTrackLocked();
     }
     Serial.printf("A2DP: %s\n", state < 4 ? kNames[state] : "?");
 }
@@ -204,7 +224,7 @@ void outputBegin(const char *deviceName) {
     out.a2dp.set_on_audio_state_changed(onAudioState);
     out.a2dp.set_on_connection_state_changed(onConnState);
     out.a2dp.set_avrc_connection_state_callback(onAvrcConnected);
-    out.a2dp.set_avrc_rn_playstatus_callback(onPlaybackStatus);
+    out.a2dp.set_avrc_rn_playstatus_callback([](esp_avrc_playback_stat_t s) { onPlaybackStatus(s); });
     out.a2dp.set_avrc_metadata_callback(onMetadata);
     g_autoPlayTimer = xTimerCreate("autoplay", pdMS_TO_TICKS(1500), pdFALSE, nullptr, autoPlayFire);
     out.a2dp.set_auto_reconnect(false);  // outputLoop owns retries across multiple phones
@@ -282,9 +302,21 @@ void outputSetPlayer(bool on) {
 }
 
 NowPlaying outputNowPlaying() {
-    std::lock_guard<std::mutex> lock(g_trackLock);
+    std::unique_lock<std::mutex> lock(g_trackLock);
     NowPlaying track = g_track;
     if (!g_hasPlaybackStatus) track.playing = g_playing;
+    // Paused phones can stream silence. Confirm a disagreement instead of
+    // treating every active stream as music or trusting a missed notification.
+    const uint32_t now = millis();
+    if (track.ready && track.playing != g_playing && now - g_lastStatusRequest >= 3000) {
+        g_lastStatusRequest = now;
+        g_statusPending = true;
+        lock.unlock();
+        if (esp_avrc_ct_send_get_play_status_cmd(7) != ESP_OK) {
+            lock.lock();
+            g_statusPending = false;
+        }
+    }
     return track;
 }
 

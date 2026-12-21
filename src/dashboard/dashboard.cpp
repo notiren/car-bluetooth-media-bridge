@@ -86,16 +86,6 @@ void addPlayer(String &j, bool enabled) {
     j += track.playing ? ",\"playing\":true}" : ",\"playing\":false}";
 }
 
-void handlePlayer() {
-    portalTouch();
-    String j;
-    j.reserve(256);
-    j += '{';
-    addPlayer(j, playerEnabled());
-    j += '}';
-    portalSendJson(j);
-}
-
 void handleMedia() {
     WebServer &srv = portalServer();
     if (!playerEnabled()) return srv.send(404, "text/plain", "Player disabled");
@@ -224,10 +214,7 @@ void dashboardBegin() {
         s.sendContent_P(kDashboardPage);
     });
     srv.on("/api", HTTP_GET, handleApi);
-    if (outputFeatures() & kOutPlayer) {
-        srv.on("/media", HTTP_GET, handlePlayer);
-        srv.on("/media", HTTP_POST, handleMedia);
-    }
+    if (outputFeatures() & kOutPlayer) srv.on("/media", HTTP_POST, handleMedia);
     srv.on("/settings", HTTP_ANY, handleSettings);
 #if DASH_SNIFFER
     canSnifferBegin();

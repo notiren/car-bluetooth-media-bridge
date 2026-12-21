@@ -87,12 +87,7 @@ profiles, IPv6 or NAT. The WROOM build also uses smaller buffers.
 | Static Wi-Fi receive buffers | 8 | 2 |
 | TCP send buffer | 5,744 B | 2,880 B |
 | TCP receive window | 5,760 B | 2,880 B |
-| Free RAM (heap) during playback | ~4 KB at low points | **50.9 KB median** |
-
-The original firmware sometimes failed allocations with Bluetooth and Wi-Fi
-active. In a separate 90-second [bench test](docs/commands.md) with simulated
-K-CAN and one dashboard client, the optimized build recorded **36.2 KB minimum
-free heap** since boot and no allocation failures.
+| Free RAM (heap) during playback | ~4 KB at low points | **61.8 KB median** |
 
 ## Diagnostics
 

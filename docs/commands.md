@@ -56,6 +56,11 @@ all other targets use the WROOM.
 | CAN sniffer | `pio run -e sniff` | `pio run -e sniff -t upload` |
 | Audio only, no CAN | `pio run -e audio_only` | `pio run -e audio_only -t upload` |
 
+`bmw_kcan` keeps Bluetooth playback and AVRCP but omits A2DP transmit,
+PPP, network loopback, mDNS lookup, runtime statistics, error names and flash
+crash dumps. It reduces the DNS cache and the Arduino loop, TCP/IP and ESP
+timer stacks. Switching targets can trigger a full SDK rebuild.
+
 ## Wireless update (OTA)
 
 Use USB for the first flash or after partition changes. Otherwise:
