@@ -72,6 +72,7 @@ bool savePhones() {
 constexpr uint8_t kTrackFields = ESP_AVRC_MD_ATTR_TITLE | ESP_AVRC_MD_ATTR_ARTIST;
 std::mutex g_trackLock;
 NowPlaying g_track{};
+bool g_hasPlaybackStatus = false;
 bool g_player = false;
 
 void onMetadata(uint8_t id, const uint8_t *text) {
@@ -153,10 +154,22 @@ void autoPlayFire(TimerHandle_t) {
 void onAvrcConnected(bool connected) {
     {
         std::lock_guard<std::mutex> lock(g_trackLock);
-        if (!connected) g_track = {};
+        if (!connected) {
+            g_track = {};
+            g_hasPlaybackStatus = false;
+        }
         g_track.ready = connected;
     }
     if (connected && g_autoPlay && g_autoPlayTimer) xTimerStart(g_autoPlayTimer, 0);
+}
+
+// A phone can keep streaming silence after the player has paused.
+void onPlaybackStatus(esp_avrc_playback_stat_t status) {
+    std::lock_guard<std::mutex> lock(g_trackLock);
+    if (!g_track.ready) return;
+    g_hasPlaybackStatus = status != ESP_AVRC_PLAYBACK_ERROR;
+    g_track.playing = status == ESP_AVRC_PLAYBACK_PLAYING ||
+                      status == ESP_AVRC_PLAYBACK_FWD_SEEK || status == ESP_AVRC_PLAYBACK_REV_SEEK;
 }
 
 void onAudioState(esp_a2d_audio_state_t state, void *) {
@@ -171,6 +184,7 @@ void onConnState(esp_a2d_connection_state_t state, void *) {
         g_playing = false;
         std::lock_guard<std::mutex> lock(g_trackLock);
         g_track = {};
+        g_hasPlaybackStatus = false;
     }
     Serial.printf("A2DP: %s\n", state < 4 ? kNames[state] : "?");
 }
@@ -190,6 +204,7 @@ void outputBegin(const char *deviceName) {
     out.a2dp.set_on_audio_state_changed(onAudioState);
     out.a2dp.set_on_connection_state_changed(onConnState);
     out.a2dp.set_avrc_connection_state_callback(onAvrcConnected);
+    out.a2dp.set_avrc_rn_playstatus_callback(onPlaybackStatus);
     out.a2dp.set_avrc_metadata_callback(onMetadata);
     g_autoPlayTimer = xTimerCreate("autoplay", pdMS_TO_TICKS(1500), pdFALSE, nullptr, autoPlayFire);
     out.a2dp.set_auto_reconnect(false);  // outputLoop owns retries across multiple phones
@@ -269,7 +284,7 @@ void outputSetPlayer(bool on) {
 NowPlaying outputNowPlaying() {
     std::lock_guard<std::mutex> lock(g_trackLock);
     NowPlaying track = g_track;
-    track.playing = g_playing;
+    if (!g_hasPlaybackStatus) track.playing = g_playing;
     return track;
 }
 

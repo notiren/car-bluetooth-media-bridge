@@ -26,9 +26,7 @@ static ButtonHold g_phoneHold(2000);
 static ButtonHold g_trackHold(750, 1500);  // AVRCP held keys time out after 2 s
 static Button g_trackButton = BTN_COUNT;
 
-// Sends an action to the phone; label is shown on serial and the dashboard.
 static void sendAction(const char *label, Action a) {
-    dashboardNoteButton(label);
     if (!outputConnected()) {
         Serial.printf("%s (no phone connected)\n", label);
         return;
@@ -65,9 +63,7 @@ static void checkHolds(uint32_t now) {
     const uint8_t held = g_buttons.heldMask();
     const auto phone = g_phoneHold.update(held & (1 << BTN_PHONE), now);
     if (phone == ButtonHold::Hold || phone == ButtonHold::ReleasedAtThreshold) {
-        const bool wasOn = dashboardWifiOn();
         dashboardToggleWifi();
-        dashboardNoteButton(wasOn ? "WIFI OFF" : "WIFI ON");
     }
     if (!g_trackHold.active()) return;
     if (!outputConnected()) {
@@ -78,8 +74,6 @@ static void checkHolds(uint32_t now) {
     switch (g_trackHold.update(held & (1 << g_trackButton), now)) {
         case ButtonHold::Tap: runAction(g_trackButton); break;
         case ButtonHold::Hold:
-            dashboardNoteButton(forward ? "FAST FORWARD" : "REWIND");
-            [[fallthrough]];
         case ButtonHold::Repeat: outputSeek(forward, true); break;
         case ButtonHold::Release: outputSeek(forward, false); break;
         case ButtonHold::ReleasedAtThreshold:

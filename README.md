@@ -55,8 +55,11 @@ the bridge's network and open [192.168.4.1](http://192.168.4.1).
 Wi-Fi turns off after 10 minutes of inactivity.
 
 In **Settings**, choose a layout, theme and sound preset. Enable **Music player**
-for track details and playback controls, or choose a **Maps button** to open
-Apple Maps, Google Maps or Waze on your phone. Auto-play is a separate option.
+for track details and playback controls. The player spans the last row below
+all vehicle readings in every layout. In **Big focus** (the default), tap any
+vehicle reading to enlarge it.
+The **Maps button** opens Apple Maps, Google Maps or Waze on your phone.
+Auto-play is a separate option.
 
 For wireless updates, pause playback, open [Firmware update](http://192.168.4.1/update)
 and sign in as `admin` with your update password. Upload

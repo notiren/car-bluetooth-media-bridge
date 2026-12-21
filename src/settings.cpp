@@ -18,7 +18,8 @@ bool g_autoPlay = false;
 bool g_player = false;
 bool g_showRaw = false;
 uint8_t g_theme = 0;
-uint8_t g_layout = 0;
+constexpr uint8_t kDefaultLayout = 1;  // Big focus
+uint8_t g_layout = kDefaultLayout;
 uint8_t g_maps = 0;
 
 // Trimmed, printable ASCII, at most maxLen chars ("" allowed).
@@ -76,8 +77,8 @@ void settingsBegin() {
     g_showRaw = p.getBool("showRaw", false);
     g_theme = p.getUChar("theme", 0);
     if (g_theme >= kThemeCount) g_theme = 0;
-    g_layout = p.getUChar("layout", 0);
-    if (g_layout >= kLayoutCount) g_layout = 0;
+    g_layout = p.getUChar("layout", kDefaultLayout);
+    if (g_layout >= kLayoutCount) g_layout = kDefaultLayout;
     g_maps = p.getUChar("maps", 0);
     if (g_maps >= kMapsCount) g_maps = 0;
     p.end();

@@ -42,8 +42,6 @@ constexpr uint32_t kIdleOffMs = 10UL * 60 * 1000;
 
 struct DashboardState {
     CarDash dash;
-    const char *btnName = nullptr;
-    uint32_t btnMs = 0;
     uint32_t fps = 0;
 };
 
@@ -78,6 +76,29 @@ void addTrackText(String &j, const char *text) {
     j += '"';
 }
 
+void addPlayer(String &j, bool enabled) {
+    j += "\"phone\":";
+    j += outputConnected() ? "true" : "false";
+    if (!enabled) return;
+    const NowPlaying track = outputNowPlaying();
+    j += ",\"player\":{\"title\":";
+    addTrackText(j, track.title);
+    j += ",\"artist\":";
+    addTrackText(j, track.artist);
+    j += track.ready ? ",\"ready\":true" : ",\"ready\":false";
+    j += track.playing ? ",\"playing\":true}" : ",\"playing\":false}";
+}
+
+void handlePlayer() {
+    portalTouch();
+    String j;
+    j.reserve(256);
+    j += '{';
+    addPlayer(j, playerEnabled());
+    j += '}';
+    portalSendJson(j);
+}
+
 void handleMedia() {
     WebServer &srv = portalServer();
     if (!playerEnabled()) return srv.send(404, "text/plain", "Player disabled");
@@ -87,6 +108,8 @@ void handleMedia() {
     Action action;
     if (cmd == "prev") action = Action::Prev;
     else if (cmd == "next") action = Action::Next;
+    else if (cmd == "play") action = Action::Play;
+    else if (cmd == "pause") action = Action::Pause;
     else if (cmd == "toggle") action = Action::PlayPause;
     else return srv.send(400, "text/plain", "Unknown command");
     portalTouch();
@@ -110,31 +133,12 @@ void handleApi() {
     j += resetWasFault() ? "true" : "false";
     j += ",\"sniffer\":" DASH_SNIFFER_JSON ",\"clients\":";
     j += WiFi.softAPgetStationNum();
-    j += ",\"phone\":";
-    j += outputConnected() ? "true" : "false";
-    if (player) {
-        const NowPlaying track = outputNowPlaying();
-        j += ",\"player\":{\"title\":";
-        addTrackText(j, track.title);
-        j += ",\"artist\":";
-        addTrackText(j, track.artist);
-        j += track.ready ? ",\"ready\":true" : ",\"ready\":false";
-        j += track.playing ? ",\"playing\":true}" : ",\"playing\":false}";
-    }
+    j += ',';
+    addPlayer(j, player);
     j += ",\"fps\":";
     j += state.fps;
     j += ",\"canAge\":";
     j += ageOf(dash.lastFrameMs(), dash.totalFrames() > 0, now);
-    j += ",\"btn\":";
-    if (state.btnName) {
-        j += '"';
-        j += state.btnName;
-        j += '"';
-    } else {
-        j += "null";
-    }
-    j += ",\"btnAge\":";
-    j += ageOf(state.btnMs, state.btnName != nullptr, now);
     const bool meta = portalServer().hasArg("m");
     if (meta) {
         j += ",\"m\":1,\"maps\":";
@@ -223,7 +227,10 @@ void dashboardBegin() {
         s.sendContent_P(kDashboardPage);
     });
     srv.on("/api", HTTP_GET, handleApi);
-    if (outputFeatures() & kOutPlayer) srv.on("/media", HTTP_POST, handleMedia);
+    if (outputFeatures() & kOutPlayer) {
+        srv.on("/media", HTTP_GET, handlePlayer);
+        srv.on("/media", HTTP_POST, handleMedia);
+    }
     srv.on("/settings", HTTP_ANY, handleSettings);
 #if DASH_SNIFFER
     canSnifferBegin();
@@ -256,12 +263,6 @@ void dashboardNoteFrame(const CanFrame &f, uint32_t nowMs) {
 #endif
     std::lock_guard<std::mutex> lock(g_stateLock);
     g_state.dash.update(f, nowMs);
-}
-
-void dashboardNoteButton(const char *name) {
-    std::lock_guard<std::mutex> lock(g_stateLock);
-    g_state.btnName = name;
-    g_state.btnMs = millis();
 }
 
 #endif  // ENABLE_DASHBOARD

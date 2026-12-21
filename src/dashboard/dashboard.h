@@ -14,7 +14,6 @@
 #if ENABLE_DASHBOARD
 void dashboardBegin();
 void dashboardLoop();
-void dashboardNoteButton(const char *name);
 void dashboardToggleWifi();
 bool dashboardWifiOn();
 // Feed every received frame to the dashboard and optional sniffer.
@@ -22,7 +21,6 @@ void dashboardNoteFrame(const CanFrame &f, uint32_t nowMs);
 #else
 inline void dashboardBegin() {}
 inline void dashboardLoop() {}
-inline void dashboardNoteButton(const char *) {}
 inline void dashboardToggleWifi() {}
 inline bool dashboardWifiOn() { return false; }
 inline void dashboardNoteFrame(const CanFrame &, uint32_t) {}
