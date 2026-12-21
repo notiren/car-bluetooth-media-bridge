@@ -1,5 +1,5 @@
 #include "bus.h"
-#include "active_car.h"
+#include CAR
 #include "debug/fake_can.h"
 #include "ibus.h"
 #include "radio/radio.h"
@@ -12,7 +12,7 @@ static QueueHandle_t g_canQueue = nullptr;
 #if !BENCH_FAKE_CAN
 static void canTask(void *) {
     watchdogWatchThisTask();
-    if (carBitrate() == 0) {  // unknown car: find the bitrate first
+    if (car::kBitrate == 0) {  // unknown car: find the bitrate first
         uint32_t rate;
         while ((rate = canBeginAuto(300)) == 0) {
             watchdogFeed();
@@ -63,7 +63,7 @@ bool busRead(CanFrame &frame, uint32_t timeoutMs) {
 
 void busBegin() {
 #if !BENCH_FAKE_CAN
-    if (carBus() == BUS_NONE) {
+    if (car::kBus == BUS_NONE) {
         Serial.println("Bus: none (audio only)");
         return;
     }
@@ -76,8 +76,8 @@ void busBegin() {
 #if BENCH_FAKE_CAN
     fakeCanBegin(g_canQueue);
 #else
-    if (carBus() == BUS_CAN) {
-        const uint32_t rate = carBitrate();
+    if (car::kBus == BUS_CAN) {
+        const uint32_t rate = car::kBitrate;
         if (!rate) {
             Serial.println("CAN: auto-detecting bitrate (listen-only)");
         } else if (!canBegin(rate)) {
@@ -90,7 +90,7 @@ void busBegin() {
             canEnd();
             Serial.println("!! CAN task start failed");
         }
-    } else if (carBus() == BUS_IBUS) {
+    } else if (car::kBus == BUS_IBUS) {
         if (!ibusBegin(IBUS_RX_PIN, IBUS_TX_PIN) ||
             xTaskCreate(ibusTask, "ibusrx", 4096, nullptr, 2, nullptr) != pdPASS) {
             Serial.println("!! I-Bus init failed");

@@ -115,7 +115,7 @@ void setup() {
     outputSetEq(settingsEq());
     outputSetAutoPlay(settingsAutoPlay());
 
-    radioBegin(carRadio(), sendAction);
+    radioBegin(sendAction);
     busBegin();
     dashboardBegin();
 }

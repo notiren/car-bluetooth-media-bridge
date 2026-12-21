@@ -23,9 +23,6 @@
 #ifndef DASH_WIFI_AT_BOOT
 #define DASH_WIFI_AT_BOOT 0  // 1 = Wi-Fi on at power-up (testing)
 #endif
-#ifndef DASH_SNIFFER
-#define DASH_SNIFFER 0  // 1 = CAN sniffer page (/can), ~9 KB RAM; on in the sniff env
-#endif
 #if DASH_SNIFFER
 #define DASH_SNIFFER_JSON "true"
 #else

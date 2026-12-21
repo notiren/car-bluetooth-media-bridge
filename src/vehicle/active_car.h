@@ -4,9 +4,6 @@
 
 const char *carName();
 const char *carDeviceName();
-Bus carBus();
-uint32_t carBitrate();  // CAN only; 0 = auto-detect
-Radio carRadio();
 
 // If f is the button frame, sets held to a bitmask (1 << Button) of the
 // buttons currently pressed and returns true.

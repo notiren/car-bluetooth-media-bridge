@@ -4,6 +4,9 @@ Stream music from your phone through the factory AUX input and control it
 with the steering-wheel buttons. The ESP32 listens to the car's CAN bus
 without transmitting. No phone app is required.
 
+The ESP32-WROOM-32 runs Bluetooth audio and the Wi-Fi dashboard together
+[without PSRAM](#memory-use).
+
 ```text
 Phone ── Bluetooth ──► ESP32 ── I2S ──► PCM5102A ──► AUX
                          ▲
@@ -35,6 +38,9 @@ Steering-wheel buttons ──┘ via CAN transceiver
    BMW build. The WROOM remembers up to five phones and tries the most
    recently connected one first.
 
+See [Build and flash commands](docs/commands.md) for all targets, bench builds,
+USB port selection and wireless updates.
+
 ## Steering-wheel controls
 
 | Button | Action |
@@ -64,6 +70,24 @@ Auto-play is a separate option.
 For wireless updates, pause playback, open [Firmware update](http://192.168.4.1/update)
 and sign in as `admin` with your update password. Upload
 `.pio/build/<environment>/firmware.bin`.
+
+## Memory use
+
+PlatformIO [rebuilds ESP-IDF](config/esp32.ini) without unused Bluetooth
+profiles, IPv6 or NAT. The WROOM build also uses smaller buffers.
+
+| WROOM | Stock framework | Optimized |
+|---|---:|---:|
+| A2DP receive queue | 25 packets | 10 packets |
+| Static Wi-Fi receive buffers | 8 | 2 |
+| TCP send buffer | 5,744 B | 2,880 B |
+| TCP receive window | 5,760 B | 2,880 B |
+| Free RAM (heap) during playback | ~4 KB at low points | **50.9 KB median** |
+
+The original firmware sometimes failed allocations with Bluetooth and Wi-Fi
+active. In a separate 90-second [bench test](docs/commands.md) with simulated
+K-CAN and one dashboard client, the optimized build recorded **36.2 KB minimum
+free heap** since boot and no allocation failures.
 
 ## Diagnostics
 

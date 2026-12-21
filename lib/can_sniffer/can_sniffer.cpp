@@ -1,4 +1,5 @@
 #include "can_sniffer.h"
+#if DASH_SNIFFER
 #include "can_id_table.h"
 #include "web_portal.h"
 
@@ -136,3 +137,4 @@ void canSnifferNote(const CanFrame &f, uint32_t nowMs) {
     g_table.note(f, nowMs);
     xSemaphoreGive(g_lock);
 }
+#endif  // DASH_SNIFFER

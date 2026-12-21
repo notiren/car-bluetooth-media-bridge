@@ -30,9 +30,6 @@ uint32_t readSignal(const uint8_t *d, uint8_t startBit, uint8_t bits, ByteOrder 
 
 const char *carName() { return car::kName; }
 const char *carDeviceName() { return car::kDeviceName; }
-Bus carBus() { return car::kBus; }
-uint32_t carBitrate() { return car::kBitrate; }
-Radio carRadio() { return car::kRadio; }
 
 bool carDecodeButtons(const CanFrame &f, uint8_t &held) {
     if (f.id != car::kButtonId || f.extended || f.rtr || f.dlc == 0) return false;

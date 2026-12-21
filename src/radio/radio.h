@@ -18,7 +18,7 @@
 
 using RadioActionFn = void (*)(const char *label, Action a);
 
-void radioBegin(Radio radio, RadioActionFn onAction);
+void radioBegin(RadioActionFn onAction);
 // Every I-Bus message (BUS_IBUS cars), from the I-Bus task.
 void radioOnIbus(const IbusMessage &m);
 // Runs radio-requested actions; call from the main loop.
