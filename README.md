@@ -61,8 +61,6 @@ without an ESP32. Open **Settings** to switch between mixed driving, idle and
 highway, change layouts and themes, or show raw BMW K-CAN bytes. The readings
 and player controls are simulated in your browser; no audio plays.
 
-To preview locally, run `python tools/build_demo.py _site` and open `_site/index.html`.
-
 Hold Phone for 2 seconds (`audio_only` starts Wi-Fi automatically), join
 the bridge's network and open [192.168.4.1](http://192.168.4.1).
 Wi-Fi turns off after 10 minutes of inactivity.

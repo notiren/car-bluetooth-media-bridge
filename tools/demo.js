@@ -33,9 +33,9 @@ function readings(t) {
 }
 
 function demoSettings() {
-    function select(label, key, names) {
-        return `<label>${label}<select name="${key}">${names.map((name, i) =>
-            `<option value="${i}" ${demo[key] === i ? "selected" : ""}>${name}</option>`
+    function select(label, key, names, order = [...names.keys()]) {
+        return `<label>${label}<select name="${key}">${order.map(i =>
+            `<option value="${i}" ${demo[key] === i ? "selected" : ""}>${names[i]}</option>`
         ).join("")}</select></label>`;
     }
     function check(label, key) {
@@ -44,7 +44,7 @@ function demoSettings() {
     return `<style>/* SETTINGS_CSS */</style><main><h2>Simulator settings</h2>
         <small>Simulated BMW K-CAN data and player controls. No audio or hardware. Reload to reset.</small>
         <form>${select("Driving scenario", "drive", ["Mixed driving", "Idle", "Highway"])}
-        ${select("Dashboard layout", "layout", ["Grid", "Big focus", "Gauges"])}
+        ${select("Dashboard layout", "layout", ["Grid", "Big focus", "Gauges"], [1, 0, 2])}
         ${select("Dashboard theme", "theme", ["Black", "BMW orange", "BMW M", "Night red", "Green LCD", "Light", "Grey"])}
         <div class="cks">${check("Music player", "player")}${check("Raw CAN bytes", "raw")}</div>
         <button>Save</button><a href="/">Back</a></form></main>`;
