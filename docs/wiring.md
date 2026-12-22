@@ -21,6 +21,23 @@ BMW K-CAN --> TJA1051 --> ESP32-WROOM-32 <-- Bluetooth --> Phone
 | GPIO25 | PCM5102A `LCK` | I2S word select |
 | GPIO33 | PCM5102A `DIN` | I2S audio data |
 
+### PCM5102A solder jumpers (both builds)
+
+With power disconnected, check the labels on the DAC breakout. For each
+three-pad jumper, bridge the **center pad** to either `L` (GND) or `H`
+(3.3 V logic) with solder. Follow the labels, not the physical pad order.
+
+| Jumper | Bridge to | Setting |
+|---|---|---|
+| `FLT` | `L` | Normal-latency filter |
+| `DEMP` | `L` | De-emphasis off |
+| `XSMT` | `H` | Audio unmuted |
+| `FMT` | `L` | I2S format |
+
+Leave correct factory bridges in place. To change a setting, remove the
+old bridge first. **Never bridge all three pads or use 5 V `VIN` for `H`.**
+If the board has no labeled jumpers, check its schematic before wiring.
+
 ### Purple module with 5 V CRX
 
 The board is marked `NC` on one side and `VIO` on the other. Continuity
@@ -69,7 +86,6 @@ and a DAC breakout with **5 V-rated inputs**, not bare chips.
 - The TJA1051 is a high-speed CAN transceiver. BMW's 100 kbit/s
   fault-tolerant K-CAN uses a different physical layer. Verify compatibility
   before installation; matching the bitrate alone does not establish it.
-- PCM5102A jumpers: `FLT`, `DEMP`, `FMT` low; `XSMT` high.
 
 ## Alternative transceiver: SN65HVD230
 
