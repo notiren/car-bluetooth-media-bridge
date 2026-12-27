@@ -1,5 +1,9 @@
 # Car Bluetooth Media Bridge
 
+[![Road tested on BMW E92 and E87](https://img.shields.io/badge/Road%20tested-BMW%20E92%20%26%20E87-success?style=flat-square)](#real-world-performance)
+[![Audio: 44.1 kHz](https://img.shields.io/badge/Audio-44.1%20kHz-blue?style=flat-square)](#real-world-performance)
+[![PSRAM not required](https://img.shields.io/badge/PSRAM-Not%20required-success?style=flat-square)](#memory-use)
+
 Stream music from your phone through the factory AUX input and control it
 with the steering-wheel buttons. The ESP32 listens to the car's CAN bus
 without transmitting. No phone app is required.
@@ -87,7 +91,47 @@ profiles, IPv6 or NAT. The WROOM build also uses smaller buffers.
 | Static Wi-Fi receive buffers | 8 | 2 |
 | TCP send buffer | 5,744 B | 2,880 B |
 | TCP receive window | 5,760 B | 2,880 B |
-| Free RAM (heap) during playback | ~4 KB at low points | **61.8 KB median** |
+| Free RAM (heap) during bench playback | ~4 KB at low points | **61.8 KB median** |
+
+## Real-world performance
+
+We tested a `bmw_kcan` development build in a **BMW E92** with an
+ESP32-WROOM-32, PCM5102A DAC and TJA1051 transceiver. The bridge logged
+984 ten-second intervals across eight power sessions, all with the Flat EQ preset.
+
+### Reliability
+
+| Metric | Recorded result |
+|---|---:|
+| Powered time, including idle | 2 h 44 min |
+| Estimated playback from PCM byte count | 2 h 23 min |
+| Memory allocation failures | 0 |
+| Short I2S writes | 0 |
+| Full-scale PCM samples | 0 |
+| Unexpected reset codes | 0 |
+
+### Audio and memory during steady playback
+
+At 44.1 kHz, 16-bit stereo audio produces 176,400 bytes of decoded PCM per
+second. Both configurations averaged **within 0.01% of that rate** without PSRAM.
+
+| Metric | Bluetooth only | Bluetooth + one Wi-Fi client |
+|---|---:|---:|
+| Steady playback analyzed | 128.7 min | 9.5 min |
+| Average PCM throughput | 176,392 B/s | 176,391 B/s |
+| Median free heap | 106.3 KB | 57.5 KB |
+| Median largest free block | 102.4 KB | 55.3 KB |
+| Gaps over 50 ms between completed writes | 2.6/min | 5.7/min |
+| Longest gap | 224 ms | 70 ms |
+
+The comparison excludes the first and last intervals of each uninterrupted
+playback period with the same connection state. All Wi-Fi playback came
+from one session, so the difference in gap rates can't be attributed to
+Wi-Fi alone.
+
+> [!NOTE]
+> Write timing measures software delivery to I2S, not sound at the speakers.
+> A gap between writes doesn't necessarily mean an audible dropout.
 
 ## Diagnostics
 
